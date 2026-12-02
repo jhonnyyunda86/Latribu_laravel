@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Inventario extends Model 
 {
-    protected $table = 'Inventarios';
+    protected $table = 'inventarios';
 
     protected $fillable = ['nombre', 'descripcion', 'activo'];
 
