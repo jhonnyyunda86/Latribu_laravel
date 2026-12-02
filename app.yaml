@@ -8,6 +8,8 @@ cli_args:
   - "/app/public"
   - "-S"
   - "localhost:8080"
+  # Router: lo que no existe en public/ (p. ej. fotos del volumen) va a Laravel
+  - "/app/router.php"
 env:
   APP_ENV: production
   APP_DEBUG: "false"
