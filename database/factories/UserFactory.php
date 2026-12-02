@@ -25,11 +25,17 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
+            'rol_id' => fn () => \App\Models\Role::firstOrCreate(
+                ['name' => 'Cliente'],
+                ['description' => 'Rol de cliente por defecto para registros nuevos']
+            )->id,
+            'name' => fake()->firstName(),
+            'last_name' => fake()->lastName(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'active' => true,
         ];
     }
 
