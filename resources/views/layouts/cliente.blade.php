@@ -36,6 +36,8 @@
             }
         </script>
         <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+        <!-- Oculta los elementos con x-cloak hasta que Alpine cargue (evita parpadeo de modales) -->
+        <style>[x-cloak]{display:none !important;}</style>
     </head>
     <body class="font-sans antialiased bg-[#fdfbf7] text-[#2c1d11]" x-data="{ mobileSidebarOpen: false }">
         <div class="min-h-screen flex">
@@ -45,6 +47,7 @@
             <!-- Backdrop for Mobile -->
             <div class="fixed inset-0 z-40 bg-black/50 md:hidden"
                  x-show="mobileSidebarOpen"
+                 x-cloak
                  @click="mobileSidebarOpen = false"
                  x-transition:enter="transition ease-out duration-300"
                  x-transition:enter-start="opacity-0"

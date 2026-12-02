@@ -41,6 +41,8 @@
                 font-family: 'Outfit', sans-serif;
             }
         </style>
+        <!-- Oculta los elementos con x-cloak hasta que Alpine cargue (evita parpadeo de modales) -->
+        <style>[x-cloak]{display:none !important;}</style>
     </head>
     <body class="bg-[#FAF4EB] text-[#2c1d11] antialiased flex items-center justify-center min-h-screen p-4 md:p-8">
         

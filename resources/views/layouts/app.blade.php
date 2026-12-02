@@ -15,6 +15,8 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        <!-- Oculta los elementos con x-cloak hasta que Alpine cargue (evita parpadeo de modales) -->
+        <style>[x-cloak]{display:none !important;}</style>
     </head>
     <body class="font-sans antialiased">
         <div class="min-h-screen bg-gray-100">

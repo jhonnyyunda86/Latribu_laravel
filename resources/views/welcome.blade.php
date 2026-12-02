@@ -60,6 +60,8 @@
                 z-index: 30;
             }
         </style>
+        <!-- Oculta los elementos con x-cloak hasta que Alpine cargue (evita parpadeo de modales) -->
+        <style>[x-cloak]{display:none !important;}</style>
     </head>
     <body class="bg-[#fdfbf7] text-[#2c1d11] antialiased">
         
