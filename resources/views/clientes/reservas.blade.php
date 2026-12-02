@@ -11,6 +11,7 @@
     <div x-data="{ 
             searchQuery: '', 
             selectedEstado: '',
+            confirmar: null,
             reservas: {{ $reservas->map(fn($r) => [
                 'id' => $r->id,
                 'mesa_numero' => $r->mesa?->numero ?? 'Por asignar',
@@ -32,6 +33,11 @@
             }
          }"
          class="space-y-6">
+
+        <!-- Confirmación de cancelación (modal del sistema) -->
+        <x-modal-confirmar titulo="¿Cancelar esta reserva?"
+                           mensaje="La reserva se eliminará junto con su comprobante. Esta acción no se puede deshacer."
+                           boton-confirmar="Sí, cancelar reserva" />
 
         <!-- Banner Informativo -->
         <div class="bg-[#121619] rounded-2xl p-6 text-white shadow-xl relative overflow-hidden border border-[#d4af37]/20">
@@ -169,14 +175,11 @@
 
                             <!-- Cancelar (solo pendientes) -->
                             <template x-if="reserva.estado === 'Pendiente'">
-                                <form method="POST" :action="'/cliente/reservas/' + reserva.id"
-                                      @submit="if (!confirm('¿Cancelar esta reserva? Se eliminará junto con su comprobante.')) $event.preventDefault()">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="w-full py-2 bg-white hover:bg-red-50 text-red-600 font-bold rounded-xl text-[10px] uppercase tracking-wider transition border border-red-200">
+                                <div>
+                                    <button type="button" @click="confirmar = { action: '/cliente/reservas/' + reserva.id, etiqueta: 'Mesa ' + reserva.mesa_numero + ' · ' + reserva.fecha + ' ' + reserva.hora }" class="w-full py-2 bg-white hover:bg-red-50 text-red-600 font-bold rounded-xl text-[10px] uppercase tracking-wider transition border border-red-200">
                                         Cancelar Reserva
                                     </button>
-                                </form>
+                                </div>
                             </template>
 
                         </div>

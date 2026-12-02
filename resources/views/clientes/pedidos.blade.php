@@ -12,6 +12,7 @@
             searchQuery: '', 
             selectedEstado: '',
             selectedPedido: null,
+            confirmar: null,
             pedidos: {{ $pedidos->map(fn($p) => [
                 'id' => $p->id,
                 'codigo' => sprintf('ORD-%05d', $p->id),
@@ -45,6 +46,11 @@
             }
          }"
          class="space-y-6">
+
+        <!-- Confirmación de cancelación (modal del sistema) -->
+        <x-modal-confirmar titulo="¿Cancelar este pedido?"
+                           mensaje="El pedido se eliminará junto con su factura. Esta acción no se puede deshacer."
+                           boton-confirmar="Sí, cancelar pedido" />
 
         @if(session('success'))
             <div class="bg-green-50 border border-green-200 text-green-700 text-xs font-semibold rounded-xl p-4">{{ session('success') }}</div>
@@ -194,14 +200,11 @@
 
                     <!-- Cancelar (solo mientras está En Espera) -->
                     <template x-if="pedido.estado === 'En Espera'">
-                        <form method="POST" :action="'/cliente/pedidos/' + pedido.id"
-                              @submit="if (!confirm('¿Cancelar este pedido? Se eliminará junto con su factura.')) $event.preventDefault()">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="w-full py-2 bg-white hover:bg-red-50 text-red-600 font-bold rounded-xl text-[10px] uppercase tracking-wider transition border border-red-200">
+                        <div>
+                            <button type="button" @click="confirmar = { action: '/cliente/pedidos/' + pedido.id, etiqueta: pedido.codigo }" class="w-full py-2 bg-white hover:bg-red-50 text-red-600 font-bold rounded-xl text-[10px] uppercase tracking-wider transition border border-red-200">
                                 Cancelar Pedido
                             </button>
-                        </form>
+                        </div>
                     </template>
 
                 </div>
