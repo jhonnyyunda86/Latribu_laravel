@@ -28,6 +28,13 @@ return [
     |
     */
 
+    /*
+    | Carpeta de las fotos de productos subidas desde la web o la app.
+    | En Wasmer apunta al volumen persistente (UPLOADS_PATH=/data/uploads);
+    | en local queda en public/uploads.
+    */
+    'uploads_path' => env('UPLOADS_PATH', public_path('uploads')),
+
     'disks' => [
 
         'local' => [

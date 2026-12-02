@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\ImagenesProducto;
 use App\Http\Controllers\Controller;
 use App\Models\MovimientoInventario;
 use App\Models\Producto;
@@ -101,10 +102,7 @@ class ProductoController extends Controller
         $validated['stock'] = $request->input('stock', 0);
 
         if ($request->hasFile('imagen')) {
-            $file = $request->file('imagen');
-            $filename = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('uploads'), $filename);
-            $validated['imagen'] = '/uploads/' . $filename;
+            $validated['imagen'] = ImagenesProducto::guardar($request->file('imagen'));
         }
 
         $producto = Producto::create($validated);
@@ -134,13 +132,8 @@ class ProductoController extends Controller
         ]);
 
         if ($request->hasFile('imagen')) {
-            if ($producto->imagen && !str_starts_with($producto->imagen, 'http') && file_exists(public_path($producto->imagen))) {
-                @unlink(public_path($producto->imagen));
-            }
-            $file = $request->file('imagen');
-            $filename = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('uploads'), $filename);
-            $validated['imagen'] = '/uploads/' . $filename;
+            ImagenesProducto::eliminar($producto->imagen);
+            $validated['imagen'] = ImagenesProducto::guardar($request->file('imagen'));
         }
 
         $producto->update($validated);
@@ -176,9 +169,7 @@ class ProductoController extends Controller
             ]);
         }
 
-        if ($producto->imagen && !str_starts_with($producto->imagen, 'http') && file_exists(public_path($producto->imagen))) {
-            @unlink(public_path($producto->imagen));
-        }
+        ImagenesProducto::eliminar($producto->imagen);
 
         $producto->delete();
 

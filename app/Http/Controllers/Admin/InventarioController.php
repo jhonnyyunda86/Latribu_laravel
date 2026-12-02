@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\ImagenesProducto;
 use App\Http\Controllers\Controller;
 use App\Models\Categoria;
 use App\Models\Inventario;
@@ -55,10 +56,7 @@ class InventarioController extends Controller
         $validated['disponible'] = true;
 
         if ($request->hasFile('imagen')) {
-            $file = $request->file('imagen');
-            $filename = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('uploads'), $filename);
-            $validated['imagen'] = '/uploads/' . $filename;
+            $validated['imagen'] = ImagenesProducto::guardar($request->file('imagen'));
         }
 
         DB::transaction(function () use ($validated) {
@@ -137,9 +135,7 @@ class InventarioController extends Controller
         }
 
         // Eliminar imagen local física si existe
-        if ($producto->imagen && !str_starts_with($producto->imagen, 'http') && file_exists(public_path($producto->imagen))) {
-            @unlink(public_path($producto->imagen));
-        }
+        ImagenesProducto::eliminar($producto->imagen);
 
         $producto->delete();
         return redirect()->back()->with('success', 'Bebida eliminada del inventario correctamente.');

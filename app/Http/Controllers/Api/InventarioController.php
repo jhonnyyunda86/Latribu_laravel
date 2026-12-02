@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\ImagenesProducto;
 use App\Http\Controllers\Controller;
 use App\Models\Categoria;
 use App\Models\Inventario;
@@ -168,10 +169,7 @@ class InventarioController extends Controller
         $validated['disponible'] = true;
 
         if ($request->hasFile('imagen')) {
-            $file = $request->file('imagen');
-            $filename = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('uploads'), $filename);
-            $validated['imagen'] = '/uploads/' . $filename;
+            $validated['imagen'] = ImagenesProducto::guardar($request->file('imagen'));
         }
 
         $producto = DB::transaction(function () use ($validated, $request) {

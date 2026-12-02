@@ -19,6 +19,13 @@ env:
   QUEUE_CONNECTION: sync
   LOG_CHANNEL: stderr
   VIEW_COMPILED_PATH: /tmp/mi-app-views
+  # Fotos subidas desde la web/app: se guardan en el volumen persistente
+  UPLOADS_PATH: /data/uploads
+# Volumen persistente para las fotos de productos (sobrevive a reinicios y
+# despliegues). No cambiar el nombre: renombrarlo borra su contenido.
+volumes:
+  - name: uploads
+    mount: /data
 scaling:
   mode: single_concurrency
 locality:

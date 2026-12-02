@@ -11,7 +11,17 @@ use App\Http\Controllers\Admin\InventarioController;
 use App\Http\Controllers\MeseroController;
 use App\Http\Controllers\ClienteController;
 use Illuminate\Support\Facades\Route;
+use App\Support\ImagenesProducto;
 use App\Models\Producto;
+
+// Fotos de productos guardadas en el volumen (las del paquete se sirven como
+// estáticas antes de llegar aquí).
+Route::get('/uploads/{archivo}', function (string $archivo) {
+    $ruta = ImagenesProducto::buscar($archivo);
+    abort_unless($ruta, 404);
+
+    return response()->file($ruta, ['Cache-Control' => 'public, max-age=604800']);
+})->where('archivo', '[^/]+')->name('uploads.show');
 
 Route::get('/', function () {
     $productos = Producto::where('disponible', true)->take(6)->get();

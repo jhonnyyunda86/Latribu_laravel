@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\ImagenesProducto;
 use App\Http\Controllers\Controller;
 use App\Models\Categoria;
 use App\Models\Producto;
@@ -30,10 +31,7 @@ class MenuController extends Controller
         $validated['disponible'] = $request->has('disponible');
 
         if ($request->hasFile('imagen')) {
-            $file = $request->file('imagen');
-            $filename = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('uploads'), $filename);
-            $validated['imagen'] = '/uploads/' . $filename;
+            $validated['imagen'] = ImagenesProducto::guardar($request->file('imagen'));
         }
 
         Producto::create($validated);
@@ -58,14 +56,9 @@ class MenuController extends Controller
 
         if ($request->hasFile('imagen')) {
             // Eliminar imagen anterior local si existe y no es una URL externa
-            if ($producto->imagen && !str_starts_with($producto->imagen, 'http') && file_exists(public_path($producto->imagen))) {
-                @unlink(public_path($producto->imagen));
-            }
+            ImagenesProducto::eliminar($producto->imagen);
             
-            $file = $request->file('imagen');
-            $filename = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('uploads'), $filename);
-            $validated['imagen'] = '/uploads/' . $filename;
+            $validated['imagen'] = ImagenesProducto::guardar($request->file('imagen'));
         } else {
             // Si no se sube una nueva imagen, conservamos la actual
             unset($validated['imagen']);
@@ -96,9 +89,7 @@ class MenuController extends Controller
         }
 
         // Eliminar imagen local física si existe
-        if ($producto->imagen && !str_starts_with($producto->imagen, 'http') && file_exists(public_path($producto->imagen))) {
-            @unlink(public_path($producto->imagen));
-        }
+        ImagenesProducto::eliminar($producto->imagen);
 
         $producto->delete();
 
