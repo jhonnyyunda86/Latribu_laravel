@@ -75,8 +75,8 @@
                         </svg>
                     </div>
                     <div class="font-sans text-xs tracking-wider">
-                        <div class="text-white font-bold text-sm tracking-widest">+57 123 4567</div>
-                        <div class="text-gray-400 text-[10px] mt-0.5 uppercase">8:00 am - 11:30 pm</div>
+                        <div class="text-white font-bold text-sm tracking-widest">+57 3223939124</div>
+                        <div class="text-gray-400 text-[10px] mt-0.5 uppercase">6:00 pm - 11:30 pm</div>
                     </div>
                 </div>
 

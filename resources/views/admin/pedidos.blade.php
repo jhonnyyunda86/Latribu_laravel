@@ -116,6 +116,7 @@
                                 class="px-3 py-2 bg-[#fdfbf7] border border-gray-200 rounded-xl focus:outline-none focus:border-[#d4af37] text-xs transition">
                             <option value="">Todos los estados</option>
                             <option value="En Espera">En Espera</option>
+                            <option value="En Preparación">En Preparación</option>
                             <option value="Entregado">Entregado</option>
                         </select>
                     </div>
@@ -154,6 +155,7 @@
                                         <span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider"
                                               :class="{
                                                   'bg-amber-50 text-[#d4af37]': pedido.estado === 'En Espera',
+                                                  'bg-blue-50 text-blue-700': pedido.estado === 'En Preparación',
                                                   'bg-green-50 text-green-700': pedido.estado === 'Entregado'
                                               }"
                                               x-text="pedido.estado"></span>
@@ -169,6 +171,23 @@
                                                 </svg>
                                                 <span x-text="detailsOpen ? 'Cerrar' : 'Items'"></span>
                                             </button>
+
+                                            <!-- Poner en Preparación (Cocina) -->
+                                            <form method="POST" :action="'/admin/pedidos/' + pedido.id + '/status'" class="inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="estado" value="En Preparación">
+                                                <button type="submit" 
+                                                        title="Poner En Cocina / Preparación" 
+                                                        :disabled="pedido.estado === 'En Preparación'"
+                                                        :class="pedido.estado === 'En Preparación' ? 'opacity-30 cursor-not-allowed' : 'bg-blue-50 text-blue-600 hover:bg-blue-100'"
+                                                        class="p-1.5 rounded-lg transition">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
+                                                    </svg>
+                                                </button>
+                                            </form>
 
                                             <!-- Confirmar como Entregado -->
                                             <form method="POST" :action="'/admin/pedidos/' + pedido.id + '/status'" class="inline">

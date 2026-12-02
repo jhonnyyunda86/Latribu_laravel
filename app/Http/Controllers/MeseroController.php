@@ -15,10 +15,10 @@ class MeseroController extends Controller
     public function dashboard()
     {
         $mesas = Mesa::orderBy('numero')->get();
-        $totalPedidosActivos = Pedido::where('mesero_id', auth()->id())
+        $totalPedidosActivos = Pedido::sinReservas()->where('mesero_id', auth()->id())
             ->where('estado', 'En Espera')
             ->count();
-        $totalEntregas = Pedido::where('mesero_id', auth()->id())
+        $totalEntregas = Pedido::sinReservas()->where('mesero_id', auth()->id())
             ->where('estado', 'Entregado')
             ->count();
 
@@ -42,6 +42,7 @@ class MeseroController extends Controller
             'productos' => 'required|array|min:1',
             'productos.*.id' => 'required|exists:productos,id',
             'productos.*.cantidad' => 'required|integer|min:1',
+            'productos.*.observaciones' => 'nullable|string|max:255',
             'observaciones' => 'nullable|string',
         ]);
 
@@ -62,6 +63,7 @@ class MeseroController extends Controller
                 'cantidad' => $cantidad,
                 'precio_unitario' => $precioUnitario,
                 'subtotal' => $subtotal,
+                'observaciones' => $item['observaciones'] ?? null,
             ];
         }
 
@@ -146,7 +148,7 @@ class MeseroController extends Controller
 
     public function pedidos()
     {
-        $pedidos = Pedido::with(['user', 'mesa', 'mesero', 'detalles.producto'])
+        $pedidos = Pedido::sinReservas()->with(['user', 'mesa', 'mesero', 'detalles.producto'])
             ->latest()
             ->get();
 
@@ -156,7 +158,7 @@ class MeseroController extends Controller
     public function updatePedidoStatus(Request $request, $id)
     {
         $request->validate([
-            'estado' => 'required|string|in:En Espera,Entregado',
+            'estado' => 'required|string|in:En Espera,En Preparación,Entregado,Cancelado,pendiente,en_preparacion,entregado,cancelado',
         ]);
 
         $pedido = Pedido::findOrFail($id);

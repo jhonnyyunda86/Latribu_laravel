@@ -110,6 +110,12 @@
                         class="px-4 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition">
                     En Espera
                 </button>
+                <button @click="selectedEstado = 'En Preparación'"
+                        :class="selectedEstado === 'En Preparación' ? 'bg-blue-600 text-white border-blue-600' : 'bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100'"
+                        class="px-4 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+                    En Cocina
+                </button>
                 <button @click="selectedEstado = 'Entregado'"
                         :class="selectedEstado === 'Entregado' ? 'bg-green-600 text-white border-green-600' : 'bg-green-50 text-green-700 border border-green-200 hover:bg-green-100'"
                         class="px-4 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition">
@@ -121,7 +127,7 @@
         <!-- Grid de Pedidos -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <template x-for="pedido in getFilteredPedidos()" :key="pedido.id">
-                <div :class="pedido.estado === 'En Espera' ? 'border-orange-200 bg-orange-50/5' : 'border-gray-200 bg-white'"
+                <div :class="pedido.estado === 'En Espera' ? 'border-orange-200 bg-orange-50/10' : (pedido.estado === 'En Preparación' ? 'border-blue-200 bg-blue-50/10' : 'border-gray-200 bg-white')"
                      class="border rounded-2xl p-5 shadow-sm hover:shadow-md transition duration-300 flex flex-col justify-between space-y-4">
                     
                     <!-- Encabezado de Pedido Card -->
@@ -133,7 +139,7 @@
                         </div>
                         
                         <!-- Badge Estado -->
-                        <span :class="pedido.estado === 'En Espera' ? 'bg-orange-100 text-orange-800 border-orange-200' : 'bg-green-100 text-green-800 border-green-200'"
+                        <span :class="pedido.estado === 'En Espera' ? 'bg-orange-100 text-orange-800 border-orange-200' : (pedido.estado === 'En Preparación' ? 'bg-blue-100 text-blue-800 border-blue-200' : 'bg-green-100 text-green-800 border-green-200')"
                               class="text-[9px] uppercase tracking-wider font-extrabold px-2.5 py-1 rounded-full border shadow-sm"
                               x-text="pedido.estado">
                         </span>
@@ -180,14 +186,42 @@
                             <span class="text-base font-bold font-mono text-[#2c1d11]" x-text="'$' + pedido.total"></span>
                         </div>
                         
-                        <div>
+                        <div class="flex items-center gap-1.5">
                             <!-- Si el pedido está en espera -->
                             <template x-if="pedido.estado === 'En Espera'">
+                                <div class="flex items-center gap-1.5">
+                                    <form :action="'/mesero/pedidos/' + pedido.id + '/status'" method="POST">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="estado" value="En Preparación">
+                                        <button type="submit" class="py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-[10px] uppercase tracking-wider transition shadow-sm flex items-center gap-1">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+                                            </svg>
+                                            A Cocina
+                                        </button>
+                                    </form>
+                                    <form :action="'/mesero/pedidos/' + pedido.id + '/status'" method="POST">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="estado" value="Entregado">
+                                        <button type="submit" class="py-2 px-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl text-[10px] uppercase tracking-wider transition shadow-sm flex items-center gap-1">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                            </svg>
+                                            Entregar
+                                        </button>
+                                    </form>
+                                </div>
+                            </template>
+
+                            <!-- Si el pedido está en preparación -->
+                            <template x-if="pedido.estado === 'En Preparación'">
                                 <form :action="'/mesero/pedidos/' + pedido.id + '/status'" method="POST">
                                     @csrf
                                     @method('PATCH')
                                     <input type="hidden" name="estado" value="Entregado">
-                                    <button type="submit" class="py-2.5 px-4 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl text-[10px] uppercase tracking-wider transition shadow-sm flex items-center gap-1">
+                                    <button type="submit" class="py-2 px-3.5 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl text-[10px] uppercase tracking-wider transition shadow-sm flex items-center gap-1">
                                         <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                         </svg>
@@ -198,7 +232,7 @@
                             
                             <!-- Si ya se entregó -->
                             <template x-if="pedido.estado === 'Entregado'">
-                                <span class="text-green-600 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 py-2">
+                                <span class="text-green-600 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 py-1.5 px-2 bg-green-50 rounded-lg border border-green-200">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>

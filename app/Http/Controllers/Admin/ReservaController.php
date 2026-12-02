@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Reserva;
+use App\Services\CancelacionService;
 use Illuminate\Http\Request;
 
 class ReservaController extends Controller
@@ -32,7 +33,7 @@ class ReservaController extends Controller
     public function destroy($id)
     {
         $reserva = Reserva::findOrFail($id);
-        $reserva->delete();
+        app(CancelacionService::class)->eliminarReserva($reserva);
 
         return redirect()->back()->with('success', 'Reserva eliminada exitosamente.');
     }

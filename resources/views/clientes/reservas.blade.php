@@ -46,6 +46,10 @@
             </div>
         </div>
 
+        @if(session('error'))
+            <div class="bg-red-50 border border-red-200 text-red-700 text-xs font-semibold rounded-xl p-4">{{ session('error') }}</div>
+        @endif
+
         @if(session('success'))
             <div x-data="{ successModalOpen: true }" x-show="successModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" x-cloak>
                 <div class="bg-white rounded-2xl p-6 w-full max-w-sm border border-gray-200 shadow-2xl text-center space-y-4"
@@ -58,7 +62,7 @@
                     </div>
 
                     <div class="space-y-1">
-                        <h4 class="text-md font-bold text-[#2c1d11]">¡Reserva Creada!</h4>
+                        <h4 class="text-md font-bold text-[#2c1d11]">{{ session('cancelada') ? 'Reserva Cancelada' : '¡Reserva Creada!' }}</h4>
                         <p class="text-xs text-gray-500 font-light leading-relaxed">{{ session('success') }}</p>
                     </div>
 
@@ -162,6 +166,18 @@
                                 <span class="text-[9px] uppercase tracking-wider text-yellow-600 font-bold block">Notas de Reserva</span>
                                 <p class="text-[11px] text-gray-600 font-light italic leading-relaxed" x-text="reserva.observaciones"></p>
                             </div>
+
+                            <!-- Cancelar (solo pendientes) -->
+                            <template x-if="reserva.estado === 'Pendiente'">
+                                <form method="POST" :action="'/cliente/reservas/' + reserva.id"
+                                      @submit="if (!confirm('¿Cancelar esta reserva? Se eliminará junto con su comprobante.')) $event.preventDefault()">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="w-full py-2 bg-white hover:bg-red-50 text-red-600 font-bold rounded-xl text-[10px] uppercase tracking-wider transition border border-red-200">
+                                        Cancelar Reserva
+                                    </button>
+                                </form>
+                            </template>
 
                         </div>
                     </template>

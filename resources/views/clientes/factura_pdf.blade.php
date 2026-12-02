@@ -102,8 +102,10 @@
         <tr>
             <td class="bold">Servicio:</td>
             <td class="text-right">
-                @if($factura->pedido?->tipo_pedido === 'Mesa')
+                @if(strtolower($factura->pedido?->tipo_pedido ?? '') === 'mesa')
                     Mesa {{ $factura->pedido?->mesa?->numero ?? 'General' }}
+                @elseif(in_array(strtolower($factura->pedido?->tipo_pedido ?? ''), ['llevar', 'recoger']))
+                    Para Recoger en Gastrobar
                 @else
                     Domicilio
                 @endif

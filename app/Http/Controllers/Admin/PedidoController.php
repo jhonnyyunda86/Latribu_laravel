@@ -4,13 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pedido;
+use App\Services\CancelacionService;
 use Illuminate\Http\Request;
 
 class PedidoController extends Controller
 {
     public function index()
     {
-        $pedidos = Pedido::with(['user', 'mesa', 'mesero', 'detalles.producto'])->get();
+        $pedidos = Pedido::sinReservas()->with(['user', 'mesa', 'mesero', 'detalles.producto'])->get();
         return view('admin.pedidos', compact('pedidos'));
     }
 
@@ -19,7 +20,7 @@ class PedidoController extends Controller
         $pedido = Pedido::findOrFail($id);
 
         $request->validate([
-            'estado' => 'required|string|in:En Espera,Entregado',
+            'estado' => 'required|string|in:En Espera,En Preparación,Entregado,Cancelado,pendiente,en_preparacion,entregado,cancelado',
         ]);
 
         $pedido->update([
@@ -33,17 +34,8 @@ class PedidoController extends Controller
     {
         $pedido = Pedido::findOrFail($id);
 
-        // Eliminar la factura y sus detalles si existen para evitar violaciones de clave foránea (RESTRICT)
-        if ($pedido->factura) {
-            $pedido->factura->detalles()->delete();
-            $pedido->factura->delete();
-        }
-
-        // Eliminar los detalles del pedido
-        $pedido->detalles()->delete();
-
-        // Eliminar el pedido de la base de datos
-        $pedido->delete();
+        // Elimina detalles, factura y pedido; libera la mesa si queda sin pedidos activos
+        app(CancelacionService::class)->eliminarPedido($pedido);
 
         return redirect()->back()->with('success', 'Pedido y su factura asociada eliminados exitosamente.');
     }

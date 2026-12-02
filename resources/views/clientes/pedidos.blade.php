@@ -14,17 +14,20 @@
             selectedPedido: null,
             pedidos: {{ $pedidos->map(fn($p) => [
                 'id' => $p->id,
-                'tipo' => ucfirst($p->tipo_pedido),
+                'codigo' => sprintf('ORD-%05d', $p->id),
+                'tipo' => in_array(strtolower($p->tipo_pedido), ['llevar', 'recoger']) ? 'Para Recoger' : ucfirst($p->tipo_pedido),
                 'total' => number_format($p->total, 0, ',', '.'),
                 'estado' => $p->estado,
                 'fecha' => $p->created_at->format('d/m/Y H:i'),
                 'observaciones' => $p->observaciones ?? 'Sin observaciones.',
                 'factura_id' => $p->factura?->id ?? null,
+                'tracking' => $p->tracking,
                 'detalles' => $p->detalles->map(fn($d) => [
                     'producto' => $d->producto?->nombre ?? 'Producto Desconocido',
                     'cantidad' => $d->cantidad,
                     'precio' => number_format($d->precio_unitario, 0, ',', '.'),
-                    'subtotal' => number_format($d->subtotal, 0, ',', '.')
+                    'subtotal' => number_format($d->subtotal, 0, ',', '.'),
+                    'observaciones' => $d->observaciones ?? ''
                 ])
             ])->toJson() }},
             getFilteredPedidos() {
@@ -42,6 +45,13 @@
             }
          }"
          class="space-y-6">
+
+        @if(session('success'))
+            <div class="bg-green-50 border border-green-200 text-green-700 text-xs font-semibold rounded-xl p-4">{{ session('success') }}</div>
+        @endif
+        @if(session('error'))
+            <div class="bg-red-50 border border-red-200 text-red-700 text-xs font-semibold rounded-xl p-4">{{ session('error') }}</div>
+        @endif
 
         <!-- Banner Informativo -->
         <div class="bg-[#121619] rounded-2xl p-6 text-white shadow-xl relative overflow-hidden border border-[#d4af37]/20">
@@ -82,12 +92,18 @@
                     Todos
                 </button>
                 <button @click="selectedEstado = 'En Espera'"
-                        :class="selectedEstado === 'En Espera' ? 'bg-orange-500 text-white' : 'bg-orange-55 text-orange-700 border border-orange-200 hover:bg-orange-100'"
+                        :class="selectedEstado === 'En Espera' ? 'bg-orange-500 text-white' : 'bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100'"
                         class="px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition">
                     En Espera
                 </button>
+                <button @click="selectedEstado = 'En Preparación'"
+                        :class="selectedEstado === 'En Preparación' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100'"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+                    En Preparación
+                </button>
                 <button @click="selectedEstado = 'Entregado'"
-                        :class="selectedEstado === 'Entregado' ? 'bg-green-600 text-white' : 'bg-green-55 text-green-700 border border-green-200 hover:bg-green-100'"
+                        :class="selectedEstado === 'Entregado' ? 'bg-green-600 text-white' : 'bg-green-50 text-green-700 border border-green-200 hover:bg-green-100'"
                         class="px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition">
                     Entregados
                 </button>
@@ -98,9 +114,10 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <template x-for="pedido in getFilteredPedidos()" :key="pedido.id">
                 <div :class="{
-                        'border-orange-200 bg-orange-50/5': pedido.estado === 'En Espera',
+                        'border-orange-200 bg-orange-50/10': pedido.estado === 'En Espera',
+                        'border-blue-200 bg-blue-50/10': pedido.estado === 'En Preparación',
                         'border-green-200 bg-green-50/5': pedido.estado === 'Entregado',
-                        'border-gray-200 bg-white': pedido.estado !== 'En Espera' && pedido.estado !== 'Entregado'
+                        'border-gray-200 bg-white': pedido.estado !== 'En Espera' && pedido.estado !== 'En Preparación' && pedido.estado !== 'Entregado'
                      }"
                      class="border rounded-2xl p-5 shadow-sm hover:shadow-md transition duration-300 flex flex-col justify-between space-y-4">
                     
@@ -114,14 +131,32 @@
                         
                         <!-- Badge Estado -->
                         <span :class="{
-                                'bg-orange-100 text-orange-850 border-orange-200': pedido.estado === 'En Espera',
-                                'bg-green-100 text-green-850 border-green-200': pedido.estado === 'Entregado',
-                                'bg-gray-100 text-gray-800 border-gray-200': pedido.estado !== 'En Espera' && pedido.estado !== 'Entregado'
+                                'bg-orange-100 text-orange-800 border-orange-200': pedido.estado === 'En Espera',
+                                'bg-blue-100 text-blue-800 border-blue-200': pedido.estado === 'En Preparación',
+                                'bg-green-100 text-green-800 border-green-200': pedido.estado === 'Entregado',
+                                'bg-gray-100 text-gray-800 border-gray-200': pedido.estado !== 'En Espera' && pedido.estado !== 'En Preparación' && pedido.estado !== 'Entregado'
                               }"
                               class="text-[9px] uppercase tracking-wider font-extrabold px-2.5 py-1 rounded-full border shadow-sm"
                               x-text="pedido.estado">
                         </span>
                     </div>
+
+                    <!-- Mini Barra de Seguimiento en Tiempo Real si el pedido está activo -->
+                    <template x-if="pedido.estado === 'En Espera' || pedido.estado === 'En Preparación'">
+                        <div class="bg-gray-50 p-2.5 rounded-xl border border-gray-200/70 space-y-1.5">
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-bold text-[#2c1d11] flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                                    <span x-text="pedido.tracking?.titulo"></span>
+                                </span>
+                                <span class="text-gray-400 font-mono" x-text="pedido.tracking?.porcentaje + '%'"></span>
+                            </div>
+                            <div class="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
+                                <div class="bg-gradient-to-r from-[#d4af37] to-emerald-500 h-1.5 rounded-full transition-all duration-500"
+                                     :style="'width: ' + pedido.tracking?.porcentaje + '%'"></div>
+                            </div>
+                        </div>
+                    </template>
 
                     <!-- Detalles Generales -->
                     <div class="space-y-1.5 text-xs text-gray-600">
@@ -156,6 +191,18 @@
                             </button>
                         </template>
                     </div>
+
+                    <!-- Cancelar (solo mientras está En Espera) -->
+                    <template x-if="pedido.estado === 'En Espera'">
+                        <form method="POST" :action="'/cliente/pedidos/' + pedido.id"
+                              @submit="if (!confirm('¿Cancelar este pedido? Se eliminará junto con su factura.')) $event.preventDefault()">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="w-full py-2 bg-white hover:bg-red-50 text-red-600 font-bold rounded-xl text-[10px] uppercase tracking-wider transition border border-red-200">
+                                Cancelar Pedido
+                            </button>
+                        </form>
+                    </template>
 
                 </div>
             </template>
@@ -209,14 +256,58 @@
                     <p class="text-[11px] text-gray-500 font-light" x-text="selectedPedido?.fecha"></p>
                 </div>
 
+                <!-- Stepper de Seguimiento en Vivo dentro del Modal -->
+                <div class="bg-[#121619] rounded-xl p-3.5 text-white border border-[#d4af37]/30 space-y-2.5">
+                    <div class="flex items-center justify-between text-[10px]">
+                        <span class="text-[#d4af37] font-extrabold uppercase tracking-wider flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                            Fase del Pedido
+                        </span>
+                        <span class="font-bold px-2 py-0.5 rounded text-[9px] uppercase"
+                              :class="{
+                                'bg-orange-500 text-white': selectedPedido?.estado === 'En Espera',
+                                'bg-blue-500 text-white': selectedPedido?.estado === 'En Preparación',
+                                'bg-green-600 text-white': selectedPedido?.estado === 'Entregado'
+                              }"
+                              x-text="selectedPedido?.estado">
+                        </span>
+                    </div>
+
+                    <!-- Mini Stepper 4 Pasos -->
+                    <div class="grid grid-cols-4 gap-1 text-center pt-1">
+                        <template x-for="p in selectedPedido?.tracking?.pasos" :key="p.numero">
+                            <div class="flex flex-col items-center">
+                                <div class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold transition-all"
+                                     :class="{
+                                        'bg-emerald-500 text-white': p.completado && !p.activo,
+                                        'bg-[#d4af37] text-[#121619] ring-2 ring-[#d4af37]/50 font-extrabold': p.activo,
+                                        'bg-gray-800 text-gray-500 border border-gray-700': !p.completado && !p.activo
+                                     }"
+                                     x-text="p.numero">
+                                </div>
+                                <span class="text-[8px] mt-1 leading-tight"
+                                      :class="p.activo ? 'text-[#d4af37] font-bold' : (p.completado ? 'text-gray-200' : 'text-gray-500')"
+                                      x-text="p.nombre">
+                                </span>
+                            </div>
+                        </template>
+                    </div>
+
+                    <p class="text-[10px] text-gray-300 font-light border-t border-white/10 pt-2 italic"
+                       x-text="selectedPedido?.tracking?.descripcion"></p>
+                </div>
+
                 <!-- Detalles de Productos -->
                 <div class="space-y-4">
                     <div class="max-h-48 overflow-y-auto divide-y divide-gray-100 pr-1">
                         <template x-for="item in selectedPedido?.detalles">
-                            <div class="py-2.5 flex items-center justify-between text-xs">
+                            <div class="py-2.5 flex items-start justify-between text-xs">
                                 <div class="flex-1 pr-2">
                                     <p class="font-bold text-[#2c1d11]" x-text="item.producto"></p>
-                                    <span class="text-[10px] text-gray-400" x-text="item.cantidad + ' x $' + item.precio"></span>
+                                    <template x-if="item.observaciones">
+                                        <p class="text-[10px] text-amber-700 font-medium italic mt-0.5 bg-amber-50 px-2 py-0.5 rounded border border-amber-200/50 inline-block" x-text="'Nota: ' + item.observaciones"></p>
+                                    </template>
+                                    <span class="text-[10px] text-gray-400 block mt-0.5" x-text="item.cantidad + ' x $' + item.precio"></span>
                                 </div>
                                 <span class="font-mono font-bold text-gray-700" x-text="'$' + item.subtotal"></span>
                             </div>
@@ -255,6 +346,12 @@
                             Sin Factura
                         </button>
                     </template>
+                </div>
+
+                <div class="text-center pt-1 border-t border-gray-100">
+                    <a :href="'/cliente/pedidos/' + selectedPedido?.id + '/confirmacion'" class="text-[11px] text-[#b38f2b] hover:text-[#d4af37] font-bold transition inline-flex items-center gap-1">
+                        Ver Comprobante Digital con Código Único →
+                    </a>
                 </div>
 
             </div>

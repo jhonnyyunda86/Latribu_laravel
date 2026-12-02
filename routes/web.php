@@ -87,7 +87,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/cliente/facturas/{id}/pdf', [ClienteController::class, 'descargarPdf'])->name('cliente.facturas.pdf');
     Route::get('/cliente/reservas', [ClienteController::class, 'reservas'])->name('cliente.reservas');
     Route::post('/cliente/reservas', [ClienteController::class, 'storeReserva'])->name('cliente.reservas.store');
+    Route::delete('/cliente/reservas/{id}', [ClienteController::class, 'cancelarReserva'])->name('cliente.reservas.cancelar');
+    Route::delete('/cliente/pedidos/{id}', [ClienteController::class, 'cancelarPedido'])->name('cliente.pedidos.cancelar');
     Route::get('/cliente/pedidos', [ClienteController::class, 'pedidos'])->name('cliente.pedidos');
+    Route::get('/cliente/pedidos/estado-en-vivo', [ClienteController::class, 'estadoEnVivo'])->name('cliente.pedidos.estado-en-vivo');
+    Route::get('/cliente/pedidos/{id}/confirmacion', [ClienteController::class, 'confirmacion'])->name('cliente.pedidos.confirmacion');
 });
 
 Route::middleware('auth')->group(function () {

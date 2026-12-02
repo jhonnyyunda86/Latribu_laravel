@@ -25,3 +25,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Dumps de base de datos locales
+/bdcopia*.sql
+/videos_sigmap/
